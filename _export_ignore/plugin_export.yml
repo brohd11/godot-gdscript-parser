@@ -5,9 +5,10 @@ post_script: ""
 build_require: @require
 test_require:
   - @require
-  - brohd11/godot-gdscript-lsp/release@v0.3.0
+  - brohd11/godot-gdscript-lsp/release@v0.4.1
 compile_require: []
-exported_require: []
+exported_require:
+  - brohd11/godot-gdscript-lsp/release@v0.4.1
 options:
   overwrite: true
   include_uid: true
@@ -16,17 +17,13 @@ options:
   use_tag_in_cfg: true
   include_min_version: true
   move_global_files: true
-  include_docs: true
   include_project_license: false
   parser_settings:
     use_relative_paths: false
-    backport_target: 100
     parse_cs:
       namespace_rename: {}
     parse_gd:
-      replace_editor_interface: false
-      class_rename_ignore: []
-      backport_string_renames: {}
+      class_rename_ignore: [GDScriptParser]
     parse_tscn: {}
     parse_tres: {}
 exports:

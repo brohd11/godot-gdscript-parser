@@ -29,6 +29,7 @@ const SUITES := [
 	{"name": "Inline Lambdas",           "script": "res://addons/_lib/gdscript_parser/_export_ignore/test/inline_lambda_test.gd"},
 	{"name": "Relative Preloads",        "script": "res://addons/_lib/gdscript_parser/_export_ignore/test/relative_preload_test.gd"},
 	{"name": "LSP Reparent",             "script": "res://addons/_lib/gdscript_parser/_export_ignore/test/lsp_reparent_test.gd"},
+	{"name": "Reentrant Parse",          "script": "res://addons/_lib/gdscript_parser/_export_ignore/test/reentrant_parse_test.gd"},
 ]
 
 

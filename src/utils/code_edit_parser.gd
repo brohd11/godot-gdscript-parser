@@ -147,6 +147,7 @@ func _on_text_changed():
 	cache_dirty = true
 
 var _pc:_ParserContext
+var _parse_frame:int = -1 # frame _pc was made in; tells a live parse from one a runtime error aborted
 
 class _ParserContext:
 	var class_access_map = {&"":[]}
@@ -199,6 +200,9 @@ func parse_text(force:=false):
 		#t.stop()
 		#print("CODE EDIT PARSE EARLY EXIT::", parser.get_script_path().get_file())
 		return
+	# Reentered mid-parse (a stale check_member_line rebuild): finishing would null _pc under the outer one.
+	if _pc != null and _parse_frame == Engine.get_process_frames():
+		return
 	
 	var main_script = parser._script_resource
 	if not is_instance_valid(main_script):
@@ -207,6 +211,7 @@ func parse_text(force:=false):
 	var main_script_path = main_script.resource_path
 	
 	_pc = _ParserContext.new()
+	_parse_frame = Engine.get_process_frames()
 	_pc.main_script_path = StringName(main_script_path)
 	
 	var class_access_map = _pc.class_access_map
@@ -251,12 +256,14 @@ func parse_text(force:=false):
 		i += 1
 	
 	var temp_class_access = {}
+	var refreshed:Array[ParserClass] = []
 	var _class_paths = class_access_map.keys()
 	for path:String in _class_paths:
 		var _class_obj:ParserClass
 		if existing_class_access.has(path):
 			_class_obj = existing_class_access[path]
 			_class_obj.queue_refresh()
+			refreshed.append(_class_obj)
 		if not is_instance_valid(_class_obj):
 			_class_obj = ParserClass.new()
 			Utils.ParserRef.set_refs(_class_obj, parser)
@@ -331,6 +338,7 @@ func parse_text(force:=false):
 	cache_dirty = false
 	_first_parse_complete = true
 	_pc = null
+	_refresh_classes(refreshed)
 	return temp_class_access
 
 
@@ -600,11 +608,13 @@ func parse_text_native(force:=false):
 			t2.stop()
 	
 	var temp_class_access = {}
+	var refreshed:Array[ParserClass] = []
 	for path:String in full_parse_data.keys():
 		var _class_obj:ParserClass
 		if existing_class_access.has(path):
 			_class_obj = existing_class_access[path]
 			_class_obj.queue_refresh()
+			refreshed.append(_class_obj)
 		if not is_instance_valid(_class_obj):
 			_class_obj = ParserClass.new()
 			Utils.ParserRef.set_refs(_class_obj, parser)
@@ -669,7 +679,15 @@ func parse_text_native(force:=false):
 	_line_sync_version = native_revision # ranges are fresh, next sync_line_ranges() no-ops
 	_lambda_source = code_edit.text
 	#_pc = null
+	_refresh_classes(refreshed)
 	return temp_class_access
+
+
+## Runs once the new class data is installed and the cache is clean: resolving inherited classes reads
+## member lines, and stale ones would trigger a rebuild in the middle of the parse.
+func _refresh_classes(class_objs:Array[ParserClass]) -> void:
+	for class_obj:ParserClass in class_objs:
+		class_obj.refresh_inherited()
 
 
 ## Refresh only class/function LINE RANGES from the (already incremental) tree-sitter tree. Cheap

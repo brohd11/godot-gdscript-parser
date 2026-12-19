@@ -56,13 +56,16 @@ var _inherited_script_mod_cache:= {}
 func queue_refresh(): # need to figure out a cache for this
 	#print("REFRESH")
 	_members_hash = -1
-	_set_inherited_scripts()
-	_check_inherited_valid() # if any of inherited have changed, clear inh members dict
 	for f in functions.values():
 		f.queue_refresh()
 	for l in lambdas.values():
 		l.queue_refresh()
-	
+
+## The half of a refresh that resolves through member lines, so it must run after the parse installs
+## new data (CodeEditParser._refresh_classes); earlier, stale lines trigger a rebuild mid-parse.
+func refresh_inherited():
+	_set_inherited_scripts()
+	_check_inherited_valid() # if any of inherited have changed, clear inh members dict
 	_clean_resolve_cache()
 
 func set_extends(new_extends:String):
